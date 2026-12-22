@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Circuit Lab · 조도센서 광섬유 조명</title>
+<style>
+:root{--navy:#1B2A41;--amb:#E8890C;--teal:#1C7C7D;--bg:#F6F8FB;--line:#D0D8E4;--lt:#FFF3E0;--ltt:#E3F2F2;--red:#C0392B}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--navy);font-family:'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-size:17px;line-height:1.5}
+header{background:var(--navy);color:#fff;padding:14px 16px 0}
+header h1{margin:0;font-size:22px}
+header p{margin:2px 0 10px;color:#B9C6D8;font-size:14px}
+nav{display:flex;gap:4px;overflow-x:auto;padding-bottom:0}
+nav button{flex:0 0 auto;border:0;background:transparent;color:#B9C6D8;padding:10px 14px;font:inherit;font-size:16px;font-weight:700;border-radius:10px 10px 0 0;cursor:pointer}
+nav button.on{background:var(--bg);color:var(--navy)}
+main{max-width:980px;margin:0 auto;padding:16px}
+section{display:none}section.on{display:block}
+.card{background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.card h2,.card h3{margin:0 0 8px;font-size:19px;color:var(--amb)}
+.grid{display:grid;gap:14px}
+@media(min-width:760px){.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}}
+.g4{grid-template-columns:repeat(2,1fr)}
+@media(min-width:760px){.g4{grid-template-columns:repeat(4,1fr)}}
+button.b{border:0;background:var(--amb);color:#fff;font:inherit;font-weight:700;padding:10px 16px;border-radius:10px;cursor:pointer}
+button.b.t{background:var(--teal)}button.b.n{background:var(--navy)}button.b.l{background:#fff;color:var(--navy);border:1.5px solid var(--line)}
+button.b:active{transform:scale(.97)}
+input[type=range]{width:100%;accent-color:var(--amb);height:34px}
+input[type=text],input[type=number],select,textarea{font:inherit;font-size:17px;padding:9px 10px;border:1.5px solid var(--line);border-radius:10px;width:100%;background:#fff;color:var(--navy)}
+label{font-weight:700;display:block;margin:8px 0 4px}
+.stat{background:var(--lt);border:1.5px solid #F5C16C;border-radius:12px;padding:10px;text-align:center}
+.stat small{display:block;color:#7A5A00;font-weight:700}
+.stat b{font-size:24px}
+.stat.t{background:var(--ltt);border-color:#8CC4C4}.stat.t small{color:var(--teal)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+svg text{font-family:inherit}
+.bar{height:22px;background:#E6EBF2;border-radius:11px;position:relative;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--teal);border-radius:11px;transition:width .15s}
+.mark{position:absolute;top:-3px;bottom:-3px;width:3px;background:var(--red)}
+.note{color:#5B6675;font-size:14px}
+.ok{color:var(--teal);font-weight:700}.ng{color:var(--red);font-weight:700}
+table.t{border-collapse:collapse;width:100%}
+table.t th{background:var(--navy);color:#fff;padding:8px;font-size:15px}
+table.t td{border:1px solid var(--line);padding:6px;text-align:center;background:#fff}
+.sw{display:inline-block;width:22px;height:22px;border-radius:5px;border:1px solid #999;vertical-align:middle}
+.pill{display:inline-block;background:var(--ltt);color:var(--teal);font-weight:700;border-radius:20px;padding:2px 12px;font-size:14px}
+.hide{display:none}
+@media print{header,nav,.noprint{display:none!important}section{display:none!important}section#rec{display:block!important}body{background:#fff}}
+</style>
+</head>
+<body>
+<header>
+<h1>⚡ Circuit Lab</h1>
+<p>조도센서 + 트랜지스터 + LED · 전기전자공학자 체험 실습 앱</p>
+<nav id="nav"></nav>
+</header>
+<main>
+
+<!-- 1. 시뮬레이터 -->
+<section id="sim" class="on">
+<div class="card">
+<h2>① 빛을 바꿔 보세요</h2>
+<div class="note">슬라이더를 움직이면 센서 저항 → 전압 → 트랜지스터 → LED가 어떻게 변하는지 볼 수 있어요.</div>
+<label>밝기: <span id="lvTxt" class="pill">77</span></label>
+<input type="range" id="lv" min="0" max="100" value="77">
+<div class="row noprint" style="margin-top:6px">
+<button class="b l" data-p="100">☀️ 햇빛 (1kΩ)</button>
+<button class="b l" data-p="77">💡 교실 조명 (5kΩ)</button>
+<button class="b l" data-p="62">🌥 흐린 실내 (14kΩ)</button>
+<button class="b l" data-p="33">✋ 손으로 가림 (100kΩ)</button>
+<button class="b l" data-p="10">🌙 암실 (500kΩ)</button>
+</div>
+</div>
+<div class="grid g2">
+<div class="card">
+<h3>회로 (전류가 흐르는 모습)</h3>
+<svg id="sch" viewBox="0 0 800 520" style="width:100%;height:auto;background:#fff"></svg>
+<div class="note">주황 점 = LED 쪽 큰 전류 · 청록 점 = 센서 쪽 작은 전류</div>
+</div>
+<div>
+<div class="grid g2" style="margin-bottom:14px">
+<div class="stat"><small>센서(CdS) 저항</small><b id="oR">-</b></div>
+<div class="stat t"><small>베이스 전압 (A점)</small><b id="oV">-</b></div>
+<div class="stat t"><small>트랜지스터</small><b id="oT">-</b></div>
+<div class="stat"><small>LED 전류</small><b id="oI">-</b></div>
+</div>
+<div class="card">
+<div id="warn" class="note" style="color:#C0392B;font-weight:700;min-height:1.2em"></div>
+<h3>베이스 전압과 0.65V 문턱</h3>
+<div class="bar"><i id="vb"></i><div class="mark" style="left:23.3%"></div></div>
+<div class="note">빨간 선 = 약 0.65V (0.6~0.7V, 이보다 커야 트랜지스터가 켜져요)</div>
+<canvas id="cv" width="420" height="230" style="width:100%;margin-top:8px"></canvas>
+<div class="note">그래프: 밝기에 따른 A점 전압 (● = 지금)</div>
+</div>
+</div>
+</div>
+<div class="grid g2">
+<div class="card">
+<h3>회로 설정</h3>
+<label>전원: <span id="vTxt" class="pill">3 V</span></label>
+<div class="row noprint"><button class="b l" data-v="3">3V (코인전지)</button><button class="b l" data-v="5">5V (아두이노)</button></div>
+<label style="margin-top:10px">R1 저항 (위쪽 저항): <span id="r1Txt" class="pill">47 kΩ</span></label>
+<input type="range" id="r1" min="0" max="100" step="0.5" value="62.5">
+<div class="row noprint" style="margin-top:6px"><button class="b l" data-r="10">10kΩ</button><button class="b l" data-r="47">47kΩ (키트)</button><button class="b l" data-r="100">100kΩ</button><button class="b l" data-r="470">470kΩ</button></div>
+<div class="note">R1이 작으면 밝은 곳에서도 LED가 켜지고, 크면 아주 어두워야 켜지거나 약하게 켜져요.</div>
+<div id="thr" class="note" style="color:#1B2A41"></div>
+<label style="margin-top:12px"><input type="checkbox" id="swap" style="width:auto"> 센서와 R1 위치 바꾸기 (밝으면 켜지는 회로)</label>
+</div>
+<div class="card">
+<h3>🎲 예측해 보기</h3>
+<div id="qa">
+<p id="qtxt" class="note">버튼을 눌러 문제를 받으세요.</p>
+<div class="row noprint">
+<button class="b t" id="qnew">새 문제</button>
+<button class="b l hide" id="qon">LED 켜짐</button>
+<button class="b l hide" id="qoff">LED 꺼짐</button>
+</div>
+<p id="qres"></p>
+</div>
+</div>
+</div>
+<div class="note">※ 이 앱의 수치는 학습용 모델이에요. 실제 센서·트랜지스터 값은 부품마다 다릅니다. (LED는 빨강 Vf≈2V, 트랜지스터 증폭률 β=100 가정. 키트 회로와 같이 LED 직렬저항·베이스 저항이 없는 회로예요.)</div>
+</section>
+
+<!-- 2. 색띠 -->
+<section id="col" class="hidden">
+<div class="card">
+<h2>② 저항 색띠 읽기 연습</h2>
+<div class="row noprint">
+<button class="b" id="m1">색 → 값 맞히기</button>
+<button class="b t" id="m2">값 → 색 만들기</button>
+<button class="b n" id="mR">우리 키트 저항 (220Ω·10kΩ·47kΩ)</button>
+<span class="pill">정답 <span id="sc">0</span> / <span id="tot">0</span></span>
+</div>
+</div>
+<div class="card" id="qbox">
+<svg id="resv" viewBox="0 0 500 160" style="width:100%;max-width:560px;display:block;margin:0 auto"></svg>
+<p id="qq" style="text-align:center;font-weight:700"></p>
+<div id="ans1">
+<div class="row"><input type="text" id="inp" placeholder="예: 4.7k 또는 4700" style="flex:1;min-width:150px"><button class="b" id="chk">확인</button><button class="b l" id="hintb">힌트</button><button class="b n" id="nxt">다음 문제</button></div>
+</div>
+<div id="ans2" class="hide">
+<div class="grid g3">
+<div><label>① 첫째 띠</label><select id="s1"></select></div>
+<div><label>② 둘째 띠</label><select id="s2"></select></div>
+<div><label>③ 곱하기 띠</label><select id="s3"></select></div>
+</div>
+<div class="row" style="margin-top:10px"><button class="b" id="chk2">확인</button><button class="b n" id="nxt2">다음 문제</button></div>
+</div>
+<p id="fb" style="font-weight:700"></p>
+<div id="hint" class="note"></div>
+</div>
+<div class="card">
+<h3>색깔 숫자표</h3>
+<table class="t" id="tbl"></table>
+<p class="note">외우기: 검 갈 빨 주 노 초 파 보 회 흰 = 0 1 2 3 4 5 6 7 8 9 · 셋째 띠는 곱하기(0의 개수) · 금색 오차 ±5%</p>
+</div>
+</section>
+
+<!-- 3. 계산 -->
+<section id="calc">
+<div class="grid g2">
+<div class="card">
+<h2>③ 옴의 법칙 계산기</h2>
+<div class="note">V = I × R · 비워 둘 칸 1개를 빼고 두 값을 넣으세요.</div>
+<label>전압 V (볼트)</label><input type="number" id="ov" step="any">
+<label>전류 I (밀리암페어 mA)</label><input type="number" id="oi" step="any">
+<label>저항 R (옴 Ω)</label><input type="number" id="or" step="any">
+<div class="row noprint" style="margin-top:8px"><button class="b" id="ocalc">계산</button><button class="b l" id="oclr">지우기</button></div>
+<p id="ores" style="font-weight:700;color:var(--teal)"></p>
+</div>
+<div class="card">
+<h2>분압 계산기</h2>
+<div class="note">센서와 R1이 직렬일 때, 센서에 걸리는 전압</div>
+<label>전원 전압 (V)</label><input type="number" id="dv" value="3" step="any">
+<label>R1 (kΩ)</label><input type="number" id="d1" value="10" step="any">
+<label>센서 저항 (kΩ)</label><input type="number" id="d2" value="200" step="any">
+<div class="row noprint" style="margin-top:8px"><button class="b t" id="dcalc">계산</button></div>
+<p id="dres" style="font-weight:700;color:var(--teal)"></p>
+</div>
+</div>
+</section>
+
+<!-- 4. 기록지 -->
+<section id="rec">
+<div class="card">
+<h2>④ 실험 기록지</h2>
+<div class="grid g3">
+<div><label>조 이름</label><input type="text" id="gname"></div>
+<div><label>날짜</label><input type="text" id="gdate"></div>
+<div><label>참여자</label><input type="text" id="gmem"></div>
+</div>
+<label style="margin-top:12px">관찰 결과 (밝음 · 반쯤 가림 · 완전히 가림)</label>
+<table class="t" id="rt"></table>
+<label>예상과 달랐던 점 / 이유</label><textarea id="gwhy" rows="3"></textarea>
+<label>우리 조의 응용 아이디어</label><textarea id="gidea" rows="3" placeholder="빛이 ____ 하면, ____ 이(가) 자동으로 ____ 한다"></textarea>
+<div class="row noprint" style="margin-top:10px">
+<button class="b" id="rsave">저장</button>
+<button class="b t" id="rcsv">CSV 내려받기</button>
+<button class="b n" id="rprint">인쇄 / PDF</button>
+<button class="b l" id="rclr">지우기</button>
+<span id="rmsg" class="ok"></span>
+</div>
+<div class="note">이 기기의 브라우저에만 저장돼요. 다른 기기로는 옮겨지지 않습니다.</div>
+</div>
+</section>
+
+<!-- 5. 진로 -->
+<section id="car">
+<div class="card"><h2>⑤ 진로 탐색</h2><div class="note">오늘 만든 회로와 이어지는 전공과 일을 살펴보세요. 아래는 대표 예시입니다.</div></div>
+<div class="grid g3">
+<div class="card"><h3>⚡ 전기공학</h3><b>전력 · 에너지</b><p>발전·송배전 설계, 전기설비 관리, 전기차 배터리</p></div>
+<div class="card"><h3>📡 전자공학</h3><b>반도체 · 통신 · 센서</b><p>회로·칩 설계, 가전·스마트폰 개발, 통신기기 연구</p></div>
+<div class="card"><h3>🤖 제어계측공학</h3><b>자동화 · 로봇</b><p>스마트공장 제어, 센서 계측 시스템, 로봇 제어</p></div>
+</div>
+<div class="card"><h3>🎬 진로 영상</h3>
+<p><a href="https://www.youtube.com/watch?v=fqIoT83dIiY" target="_blank" rel="noopener">[공학ON] 전자와 전기의 차이점이 뭘까? (한국공학대학교)</a></p>
+<p><a href="https://www.youtube.com/watch?v=AfSE-ORCy6g" target="_blank" rel="noopener">직업과 학과 · 전자공학기술자가 되려면? (전자공학과 편)</a></p></div>
+<div class="card"><h3>📝 필요한 역량</h3><p>수학·물리 기초 · 회로도 읽기 · 직접 만들고 고치는 끈기</p></div>
+</section>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const tabs=[['sim','🔆 회로 시뮬'],['col','🎨 색띠 연습'],['calc','🧮 계산'],['rec','📝 기록지'],['car','🎓 진로']];
+tabs.forEach(([id,t],i)=>{const b=document.createElement('button');b.textContent=t;b.dataset.id=id;if(!i)b.className='on';b.onclick=()=>show(id);$('nav').appendChild(b)});
+function show(id){document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===id));[...$('nav').children].forEach(b=>b.classList.toggle('on',b.dataset.id===id));window.scrollTo(0,0)}
+document.getElementById('col').classList.remove('hidden');
+
+/* ===== 시뮬레이터 ===== */
+const VF=2.0,BETA=100,VBE=0.65,IFULL=0.005;
+const st={L:77,r1:47,swap:false,V:3};
+function rc(L){return 1e6*Math.pow(1e-3,L/100)}
+function calc(L,r1k,swap){
+ const Rc=rc(L),R1=r1k*1000;
+ const top=swap?Rc:R1,bot=swap?R1:Rc;
+ const V=st.V;const Vth=V*bot/(top+bot),Rth=top*bot/(top+bot);
+ const Ib=Math.max(0,(Vth-VBE)/Rth);
+ const Ic=BETA*Ib;
+ return{Rc,Vth,Ib,Ic,br:Math.min(1,Ic/IFULL),Idiv:V/(top+bot)};
+}
+function fmtR(r){return r>=1e6?(r/1e6).toFixed(2)+' MΩ':r>=1000?(r/1000).toFixed(r>=1e5?0:1)+' kΩ':Math.round(r)+' Ω'}
+/* SVG helpers */
+function zig(x1,y1,x2,y2,a,n,f0=.2,f1=.8){
+ const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len,px=-uy,py=ux;
+ let d=`M${x1},${y1}L${x1+dx*f0},${y1+dy*f0}`;
+ for(let i=0;i<n*2;i++){const t=f0+(f1-f0)*(i+.5)/(n*2);const s=i%2?-a:a;d+=`L${x1+dx*t+px*s},${y1+dy*t+py*s}`}
+ d+=`L${x1+dx*f1},${y1+dy*f1}L${x2},${y2}`;return `<path d="${d}" fill="none" stroke="#1B2A41" stroke-width="4" stroke-linejoin="round"/>`}
+const ln=(a,b,c,d,col='#1B2A41',w=4)=>`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`;
+const tx=(x,y,t,sz=18,col='#1B2A41',anchor='start',b=true)=>`<text x="${x}" y="${y}" font-size="${sz}" fill="${col}" text-anchor="${anchor}" ${b?'font-weight="700"':''}>${t}</text>`;
+function cdsSym(x,cy){let s=`<circle cx="${x}" cy="${cy}" r="52" fill="#fff" stroke="#1B2A41" stroke-width="4"/>`;
+ s+=`<path d="M${x},${cy-36}L${x+14},${cy-22}L${x-14},${cy-8}L${x+14},${cy+6}L${x-14},${cy+20}L${x},${cy+34}" fill="none" stroke="#1B2A41" stroke-width="4" stroke-linejoin="round"/>`;
+ s+=`<path d="M${x-96},${cy-44}l30,18M${x-96},${cy-12}l30,18" stroke="#E8890C" stroke-width="4" stroke-linecap="round" marker-end="url(#ar)"/>`;return s}
+function build(){
+ const sw=st.swap;let s=`<defs><marker id="ar" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0L8,4L0,8z" fill="#E8890C"/></marker>
+ <radialGradient id="gl"><stop offset="0" stop-color="#FFE082" stop-opacity="1"/><stop offset="1" stop-color="#FFB300" stop-opacity="0"/></radialGradient></defs>`;
+ s+=ln(80,48,656,48,'#E8890C')+ln(80,456,656,456,'#444');
+ s+=tx(664,54,'+',22,'#E8890C')+tx(664,462,'−',24,'#444');
+ s+=ln(80,48,80,208,'#E8890C')+ln(80,240,80,456,'#444')+`<line x1="52" y1="208" x2="108" y2="208" stroke="#E8890C" stroke-width="6"/><line x1="64" y1="240" x2="96" y2="240" stroke="#444" stroke-width="6"/>`+tx(120,232,'전지 '+st.V+'V',16,'#1B2A41','start');
+ // left branch x=240
+ if(!sw){s+=ln(240,48,240,236)+zig(240,48,240,200,14,6,.2,.9)+tx(262,128,'R1 '+fmtR(st.r1*1000),18)+`<circle cx="240" cy="236" r="6" fill="#1B2A41"/>`+ln(240,236,240,456);
+  s+=`<rect x="190" y="276" width="100" height="104" fill="#fff"/>`+cdsSym(240,328)+tx(302,332,'조도센서',18)+ln(240,236,240,276)+ln(240,380,240,456)}
+ else{s+=ln(240,48,240,236);s+=`<rect x="190" y="68" width="100" height="108" fill="#fff"/>`+cdsSym(240,122)+tx(302,126,'조도센서',18)+ln(240,48,240,70)+ln(240,174,240,236)+`<circle cx="240" cy="236" r="6" fill="#1B2A41"/>`+zig(240,236,240,456,14,6,.1,.8)+tx(262,360,'R1 '+fmtR(st.r1*1000),18)}
+ // R2
+ s+=ln(240,236,488,236)+tx(364,222,'(베이스 연결선)',14,'#5B6675','middle',false);
+ // transistor
+ s+=`<circle cx="524" cy="236" r="68" fill="none" stroke="#1B2A41" stroke-width="3"/><line x1="488" y1="196" x2="488" y2="276" stroke="#1B2A41" stroke-width="7"/>`+ln(488,218,560,170)+ln(560,170,560,152)+ln(488,254,560,300)+ln(560,300,560,456);
+ s+=tx(470,205,'B',18,'#1C7C7D','end')+tx(572,196,'C',18,'#1C7C7D')+tx(572,318,'E',18,'#1C7C7D');
+ s+=`<polygon points="548,288 536,298 552,306" fill="#1B2A41"/>`;
+ // R3 + LED
+ s+=ln(560,48,560,112);
+ s+=`<g id="ledg"><circle id="glow" cx="560" cy="132" r="60" fill="url(#gl)" opacity="0"/><polygon id="ledtri" points="534,112 586,112 560,152" fill="#F0C9A0" stroke="#1B2A41" stroke-width="4"/>${ln(534,152,586,152)}</g>`+tx(600,120,'LED',18);
+ // fiber
+ for(let i=0;i<7;i++){const a=(-50+i*16.6)*Math.PI/180;const x2=640+Math.cos(a)*120,y2=132+Math.sin(a)*120;s+=`<line class="fib" x1="596" y1="132" x2="${x2}" y2="${y2}" stroke="#FFB300" stroke-width="3" stroke-linecap="round" opacity="0"/><circle class="fib" cx="${x2}" cy="${y2}" r="5" fill="#FFC107" opacity="0"/>`}
+ s+=ln(560,152,560,170);
+ s+=`<g id="dots"></g>`+`<text id="qmark" x="560" y="140" font-size="30" text-anchor="middle" fill="#C0392B" font-weight="700" class="hide">?</text>`;
+ $('sch').innerHTML=s;dots=[];rebuildDots(0,0)}
+let dots=[],nL=-1,nD=-1;
+const LOOP_ON=[[80,48],[560,48],[560,170],[524,236],[560,300],[560,456],[80,456],[80,48]];
+const LOOP_DIV=[[80,48],[240,48],[240,456],[80,456],[80,48]];
+function plen(P){let l=0;for(let i=1;i<P.length;i++)l+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);return l}
+function pat(P,s){const L=plen(P);s=((s%L)+L)%L;for(let i=1;i<P.length;i++){const d=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(s<=d){const f=s/d;return[P[i-1][0]+f*(P[i][0]-P[i-1][0]),P[i-1][1]+f*(P[i][1]-P[i-1][1])]}s-=d}return P[0]}
+function rebuildDots(a,b){const g=$('dots');if(!g)return;g.innerHTML='';dots=[];nL=a;nD=b;
+ for(let i=0;i<a;i++){const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('r',7);c.setAttribute('fill','#E8890C');g.appendChild(c);dots.push({c,P:LOOP_ON,o:i/a})}
+ for(let i=0;i<b;i++){const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('r',6);c.setAttribute('fill','#1C7C7D');g.appendChild(c);dots.push({c,P:LOOP_DIV,o:i/b})}}
+let cur=calc(77,47,false),hidden=false,tt=0;
+function anim(t){const dt=(t-tt)/1000;tt=t;
+ dots.forEach(d=>{const L=plen(d.P);d.o=(d.o+dt*(d.P===LOOP_ON?0.18+cur.br*0.12:0.12))%1;const[p,q]=pat(d.P,d.o*L);d.c.setAttribute('cx',p);d.c.setAttribute('cy',q)});
+ requestAnimationFrame(anim)}
+function update(){
+ cur=calc(st.L,st.r1,st.swap);const c=cur;
+ $('lvTxt').textContent=st.L;$('r1Txt').textContent=fmtR(st.r1*1000);
+ $('oR').textContent=fmtR(c.Rc);$('oV').textContent=c.Vth.toFixed(2)+' V';
+ $('oT').textContent=c.br<0.02?'OFF':c.br>0.98?'ON':'중간';
+ $('oI').textContent=(c.Ic*1000).toFixed(1)+' mA';
+ $('vb').style.width=Math.min(100,c.Vth/st.V*100)+'%';document.querySelector('.bar .mark').style.left=(VBE/st.V*100)+'%';
+ $('warn').textContent=c.Ic>0.02?'⚠️ LED 전류 '+(c.Ic*1000).toFixed(0)+'mA — 허용(약 20mA)을 넘어요! LED 직렬저항이 필요해요.':'';
+ {const R1=st.r1*1000;const th=st.swap?R1*(st.V-VBE)/VBE:VBE*R1/(st.V-VBE);$('thr').innerHTML='LED가 켜지는 문턱: 센서 저항이 약 <b>'+fmtR(th)+'</b> '+(st.swap?'보다 작아질 때(밝을 때)':'보다 커질 때(어두울 때)');}
+ const gl=$('glow');if(gl){const b=hidden?0:c.br;gl.setAttribute('opacity',b);gl.setAttribute('r',40+60*b);$('ledtri').setAttribute('fill',b>0.05?'#FFD54F':'#F0C9A0');
+  document.querySelectorAll('.fib').forEach(e=>e.setAttribute('opacity',(b*0.95).toFixed(2)));$('qmark').classList.toggle('hide',!hidden)}
+ const nl=hidden?0:Math.round(c.br*7),nd=1+Math.round(Math.min(5,c.Idiv*1000*12));
+ if(nl!==nL||nd!==nD)rebuildDots(nl,nd);
+ drawGraph()}
+function drawGraph(){const cv=$('cv'),x=cv.getContext('2d'),W=cv.width,H=cv.height;x.clearRect(0,0,W,H);
+ const m={l:44,r:10,t:10,b:30},w=W-m.l-m.r,h=H-m.t-m.b;
+ x.strokeStyle='#D0D8E4';x.lineWidth=1;x.fillStyle='#5B6675';x.font='14px sans-serif';
+ for(let v=0;v<=st.V;v++){const y=m.t+h-(v/st.V)*h;x.beginPath();x.moveTo(m.l,y);x.lineTo(W-m.r,y);x.stroke();x.fillText(v+'V',8,y+5)}
+ x.fillText('어두움',m.l,H-8);x.fillText('밝음',W-m.r-34,H-8);
+ const y7=m.t+h-(VBE/st.V)*h;x.strokeStyle='#C0392B';x.setLineDash([6,5]);x.beginPath();x.moveTo(m.l,y7);x.lineTo(W-m.r,y7);x.stroke();x.setLineDash([]);
+ x.strokeStyle='#E8890C';x.lineWidth=3.5;x.beginPath();
+ for(let L=0;L<=100;L+=2){const v=calc(L,st.r1,st.swap).Vth;const px=m.l+L/100*w,py=m.t+h-(v/st.V)*h;L?x.lineTo(px,py):x.moveTo(px,py)}x.stroke();
+ const px=m.l+st.L/100*w,py=m.t+h-(cur.Vth/st.V)*h;x.fillStyle='#1B2A41';x.beginPath();x.arc(px,py,7,0,7);x.fill()}
+$('lv').oninput=e=>{st.L=+e.target.value;update()};
+function snap(r){const m=[1,1.2,1.5,1.8,2.2,2.7,3.3,3.9,4.7,5.6,6.8,8.2];let best=r,bd=1e9;for(let d=1;d<=100;d*=10)for(const x of m){const v=x*d,e=Math.abs(Math.log(v/r));if(e<bd){bd=e;best=v}}return best}
+function setR(r){st.r1=r;$('r1').value=100*Math.log(r)/Math.log(470);build();update()}
+$('r1').oninput=e=>{st.r1=snap(Math.pow(470,+e.target.value/100));build();update()};
+document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>setR(+b.dataset.r));
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{st.V=+b.dataset.v;$('vTxt').textContent=st.V+' V';build();update()});
+$('swap').onchange=e=>{st.swap=e.target.checked;build();update()};
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{st.L=+b.dataset.p;$('lv').value=st.L;update()});
+let qans=null;
+$('qnew').onclick=()=>{const L=Math.round(Math.random()*100);st.L=L;$('lv').value=L;hidden=true;qans=calc(L,st.r1,st.swap).br>0.5;update();
+ $('qtxt').innerHTML='밝기 <b>'+L+'</b>, 센서 저항 약 <b>'+fmtR(cur.Rc)+'</b> 일 때 LED는? (R1 = '+st.r1+'kΩ)';$('qon').classList.remove('hide');$('qoff').classList.remove('hide');$('qres').textContent=''};
+function ansq(v){if(qans===null)return;hidden=false;update();$('qres').innerHTML=(v===qans?'<span class="ok">정답! 🎉</span>':'<span class="ng">아쉬워요.</span>')+' 베이스 전압은 '+cur.Vth.toFixed(2)+'V → '+(qans?'문턱(약 0.65V)보다 커서 켜져요.':'문턱(약 0.65V)보다 작아서 꺼져요.');qans=null}
+$('qon').onclick=()=>ansq(true);$('qoff').onclick=()=>ansq(false);
+build();update();requestAnimationFrame(anim);
+
+/* ===== 색띠 ===== */
+const COLS=[['검정','#111',0,'#fff'],['갈색','#8B4513',1,'#fff'],['빨강','#D32F2F',2,'#fff'],['주황','#F57C00',3,'#fff'],['노랑','#FBC02D',4,'#111'],['초록','#388E3C',5,'#fff'],['파랑','#1976D2',6,'#fff'],['보라','#7B1FA2',7,'#fff'],['회색','#9E9E9E',8,'#111'],['흰색','#FFFFFF',9,'#111']];
+const GOLD='#C9A227';
+$('tbl').innerHTML='<tr><th>색</th><th>숫자</th><th>곱하기</th></tr>'+COLS.map(c=>`<tr><td><span class="sw" style="background:${c[1]}"></span> ${c[0]}</td><td>${c[2]}</td><td>×10<sup>${c[2]}</sup>${c[2]==3?' (×1k)':c[2]==4?' (×10k)':c[2]==5?' (×100k)':c[2]==6?' (×1M)':''}</td></tr>`).join('')+`<tr><td><span class="sw" style="background:${GOLD}"></span> 금색</td><td>-</td><td>오차 ±5%</td></tr>`;
+function resSvg(b){let s=`<rect x="10" y="78" width="480" height="6" fill="#9AA0A6"/><rect x="110" y="30" width="280" height="102" rx="45" fill="#E3C48D" stroke="#B8975A" stroke-width="3"/>`;
+ const xs=[155,200,245,335];b.forEach((c,i)=>{s+=`<rect x="${xs[i]}" y="32" width="26" height="98" fill="${c}" ${c==='#FFFFFF'?'stroke="#999"':''}/>`});$('resv').innerHTML=s}
+function bandsFor(m,e){const d1=Math.floor(m/10),d2=m%10;return[COLS[d1][1],COLS[d2][1],COLS[e][1],GOLD]}
+function fmtVal(v){if(v>=1e6)return (v/1e6)+' MΩ';if(v>=1000)return (v/1000)+' kΩ';return v+' Ω'}
+function parseVal(s){s=s.trim().replace(/[Ωω\s]|ohm|옴/gi,'').replace(',','');const m=s.match(/^([0-9.]+)([kKmM]?)$/);if(!m)return NaN;let v=parseFloat(m[1]);const u=m[2];if(u==='k'||u==='K')v*=1e3;else if(u==='M'||u==='m')v*=1e6;return v}
+const MANT=[10,12,15,18,22,27,33,39,47,56,68,82];
+let mode=1,cq=null,score=0,total=0;
+function newQ(){const m=MANT[Math.floor(Math.random()*MANT.length)],e=Math.floor(Math.random()*6);cq={m,e,v:m*Math.pow(10,e)};resSvg(bandsFor(m,e));$('fb').textContent='';$('hint').textContent='';
+ if(mode===1){$('qq').textContent='이 저항의 값은 얼마일까요? (오차 금색)';$('inp').value='';$('ans1').classList.remove('hide');$('ans2').classList.add('hide')}
+ else{resSvg(['#E3C48D','#E3C48D','#E3C48D',GOLD].map((c,i)=>i<3?'#DDDDDD':c));$('qq').textContent='값이 '+fmtVal(cq.v)+' 인 저항을 만들어 보세요. 색을 고르세요.';$('ans1').classList.add('hide');$('ans2').classList.remove('hide');['s1','s2','s3'].forEach(id=>$(id).selectedIndex=0);}
+}
+['s1','s2','s3'].forEach(id=>$(id).innerHTML=COLS.map((c,i)=>`<option value="${i}">${c[0]} (${c[2]})</option>`).join(''));
+['s1','s2','s3'].forEach(id=>$(id).onchange=()=>{resSvg([COLS[$('s1').value][1],COLS[$('s2').value][1],COLS[$('s3').value][1],GOLD])});
+$('chk').onclick=()=>{if(!cq)return;total++;const v=parseVal($('inp').value);const ok=Math.abs(v-cq.v)<1e-6*cq.v;if(ok){score++;$('fb').innerHTML='<span class="ok">정답! '+fmtVal(cq.v)+' 🎉</span>'}else $('fb').innerHTML='<span class="ng">다시 생각해 보세요.</span> (힌트를 눌러 보세요)';upd()};
+$('hintb').onclick=()=>{if(!cq)return;$('hint').innerHTML=`① 첫째 띠 ${COLS[Math.floor(cq.m/10)][0]} = ${Math.floor(cq.m/10)} · ② 둘째 띠 ${COLS[cq.m%10][0]} = ${cq.m%10} → <b>${cq.m}</b><br>③ 곱하기 ${COLS[cq.e][0]} = ×10<sup>${cq.e}</sup><br>→ ${cq.m} × ${Math.pow(10,cq.e).toLocaleString()} = <b>${fmtVal(cq.v)}</b>`};
+$('chk2').onclick=()=>{if(!cq)return;total++;const a=[+$('s1').value,+$('s2').value,+$('s3').value];const ok=a[0]*10+a[1]===cq.m&&a[2]===cq.e||(a[0]*10+a[1])*Math.pow(10,a[2])===cq.v;if(ok){score++;$('fb').innerHTML='<span class="ok">정답! 🎉</span>'}else{$('fb').innerHTML='<span class="ng">값이 달라요: 지금 색띠는 '+fmtVal((a[0]*10+a[1])*Math.pow(10,a[2]))+'</span>'}upd()};
+function upd(){$('sc').textContent=score;$('tot').textContent=total}
+$('nxt').onclick=newQ;$('nxt2').onclick=newQ;
+$('m1').onclick=()=>{mode=1;newQ()};$('m2').onclick=()=>{mode=2;newQ()};
+$('mR').onclick=()=>{mode=1;const L=[[22,1,'220Ω'],[10,3,'10kΩ'],[47,3,'47kΩ']];const a=L[Math.floor(Math.random()*3)];cq={m:a[0],e:a[1],v:a[0]*Math.pow(10,a[1])};resSvg(bandsFor(a[0],a[1]));$('qq').textContent='실습 키트의 저항입니다. 값은? (220Ω · 10kΩ · 47kΩ 중 하나)';$('inp').value='';$('fb').textContent='';$('hint').textContent='';$('ans1').classList.remove('hide');$('ans2').classList.add('hide')};
+$('inp').addEventListener('keydown',e=>{if(e.key==='Enter')$('chk').click()});
+newQ();
+
+/* ===== 계산 ===== */
+$('ocalc').onclick=()=>{const v=$('ov').value,i=$('oi').value,r=$('or').value;const e=[v,i,r].filter(x=>x==='').length;
+ if(e!==1){$('ores').textContent='세 칸 중 한 칸만 비워 두세요.';return}
+ if(v==='')$('ores').textContent='V = I × R = '+(i/1000*r).toFixed(3)+' V';
+ else if(i==='')$('ores').textContent='I = V ÷ R = '+(v/r*1000).toFixed(3)+' mA';
+ else $('ores').textContent='R = V ÷ I = '+(v/(i/1000)).toFixed(1)+' Ω'};
+$('oclr').onclick=()=>{['ov','oi','or'].forEach(i=>$(i).value='');$('ores').textContent=''};
+$('dcalc').onclick=()=>{const v=+$('dv').value,a=+$('d1').value,b=+$('d2').value;const vs=v*b/(a+b);$('dres').innerHTML='센서 전압 = '+v+' × '+b+' ÷ ('+a+'+'+b+') = <b>'+vs.toFixed(2)+' V</b><br>'+(vs>=0.65?'약 0.65V 이상 → 트랜지스터 ON (LED 켜짐)':'약 0.65V 미만 → 트랜지스터 OFF (LED 꺼짐)')};
+
+/* ===== 기록지 ===== */
+const CASES=['☀️ 밝은 곳','🌥 반쯤 가림','🌙 완전히 가림'];
+const SEL=['','꺼짐','약하게','밝게'];
+$('rt').innerHTML='<tr><th>조건</th><th>내 예상</th><th>실제 LED</th><th>광섬유 밝기</th></tr>'+CASES.map((c,i)=>`<tr><td><b>${c}</b></td>`+[0,1,2].map(j=>`<td><select id="r${i}${j}">${SEL.map(s=>`<option>${s}</option>`).join('')}</select></td>`).join('')+'</tr>').join('');
+const IDS=['gname','gdate','gmem','gwhy','gidea'].concat([0,1,2].flatMap(i=>[0,1,2].map(j=>`r${i}${j}`)));
+function load(){try{const d=JSON.parse(localStorage.getItem('clab_rec')||'{}');IDS.forEach(i=>{if(d[i]!==undefined)$(i).value=d[i]})}catch(e){}}
+function saveRec(){try{const d={};IDS.forEach(i=>d[i]=$(i).value);localStorage.setItem('clab_rec',JSON.stringify(d));$('rmsg').textContent='저장했어요 ✓';setTimeout(()=>$('rmsg').textContent='',1800)}catch(e){$('rmsg').textContent='저장 불가 (브라우저 설정)'}}
+$('gdate').value=new Date().toISOString().slice(0,10);load();
+$('rsave').onclick=saveRec;
+$('rprint').onclick=()=>{saveRec();window.print()};
+$('rclr').onclick=()=>{if(confirm('기록을 모두 지울까요?')){IDS.forEach(i=>$(i).value='');try{localStorage.removeItem('clab_rec')}catch(e){}}};
+$('rcsv').onclick=()=>{const q=s=>'"'+String(s).replace(/"/g,'""')+'"';let rows=[['조 이름',$('gname').value],['날짜',$('gdate').value],['참여자',$('gmem').value],[],['조건','내 예상','실제 LED','광섬유 밝기']];
+ CASES.forEach((c,i)=>rows.push([c.replace(/^\S+\s/,''),$('r'+i+'0').value,$('r'+i+'1').value,$('r'+i+'2').value]));rows.push([],['예상과 달랐던 점',$('gwhy').value],['응용 아이디어',$('gidea').value]);
+ const csv='\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='circuit_lab_record.csv';a.click()};
+</script>
+</body>
+</html>
